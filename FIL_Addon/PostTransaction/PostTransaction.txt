@@ -1,0 +1,33 @@
+--GIT Line and GitEntry Update And Grpo Quantity
+
+IF (:transaction_type = 'A' or :transaction_type = 'U') AND (:Object_type = '20') THEN
+    UPDATE T1
+        SET
+            "U_GITENTRY" = T2."DocEntry",
+             "U_GITLINE" = T2."LineId"
+     FROM "OPDN" T0
+      INNER JOIN "PDN1" T1 ON T1."DocEntry" = T0."DocEntry"
+      INNER JOIN "@FIL_DR_GIT" T2 ON T2."U_BASENTRY" = T1."BaseEntry" And T2."U_BASETYPE" = T1."BaseType" And T2."U_BASELINE" = T1."BaseLine"
+     Where T0."DocEntry" = :list_of_cols_val_tab_del;
+END IF;
+
+
+IF (:transaction_type = 'A' or :transaction_type = 'U') AND (:Object_type = '20') THEN
+     --Update git grpo Quantity
+     UPDATE T2
+        SET
+            "U_GRPOQTY" = T3."Quantity"
+     FROM "OPDN" T0
+      INNER JOIN "PDN1" T1 ON T1."DocEntry" = T0."DocEntry"
+      INNER JOIN "@FIL_DR_GIT" T2 ON T2."U_BASENTRY" = T1."BaseEntry" And T2."U_BASETYPE" = T1."BaseType" And T2."U_BASELINE" = T1."BaseLine"
+      LEFT OUTER JOIN(
+                  Select T0."U_GITENTRY",T0."U_GITLINE",
+                   SUM(CASE WHEN T1."CANCELED" IN ('N','C') THEN T0."Quantity" ELSE 0 END)
+			      - SUM(CASE WHEN T1."CANCELED" = 'Y' THEN T0."Quantity" ELSE 0 END) AS "Quantity"
+                   from "PDN1" T0
+                   Inner Join "OPDN" T1 ON T1."DocEntry" = T0."DocEntry"
+                   group by T0."U_GITENTRY",T0."U_GITLINE"
+                  ) T3 On T3."U_GITENTRY" = T1."U_GITENTRY" And T3."U_GITLINE" = T1."U_GITLINE"
+     Where T0."DocEntry" = :list_of_cols_val_tab_del;
+     
+END IF;
